@@ -271,6 +271,14 @@
             "linkLabel": "☸️ AKS Arc Clusters",
             "subTarget": "4",
             "style": "link"
+          },
+          {
+            "id": "arc-extensions-tab",
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "🔌 Arc Extensions",
+            "subTarget": "7",
+            "style": "link"
           }
         ]
       },
@@ -8493,6 +8501,488 @@
         "value": "5"
       },
       "name": "grp-update-progress"
+    },
+    {
+      "type": 12,
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "title": "Arc Extensions",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "## 🔌 Arc Extensions\r\nMonitor Arc extensions deployed to Azure Local clusters, their deployment status, and configuration.\r\n\r\n**Last Refreshed:** {TimeRange:label} | Click refresh on any tile to update data"
+            },
+            "name": "arc-extensions-header"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "---\r\n### 📊 Azure Local Nodes Summary"
+            },
+            "name": "arc-nodes-summary-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines\"\r\n| where tostring(properties.osSku) == \"Azure Stack HCI\"\r\n| where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n| summarize Total = count()\r\n| extend Label = 'Azure Local Nodes'",
+              "size": 4,
+              "title": "Total Azure Local Nodes",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "titleContent": {
+                  "columnMatch": "Label",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Total",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "blue"
+                  }
+                },
+                "showBorder": true,
+                "size": "auto"
+              }
+            },
+            "customWidth": "25",
+            "name": "tile-total-nodes",
+            "styleSettings": {
+              "margin": "5px",
+              "padding": "5px"
+            }
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines/extensions\"\r\n| extend machineId = substring(id, 0, indexof(id, \"/extensions\"))\r\n| join kind=inner (\r\n    resources\r\n    | where type == \"microsoft.hybridcompute/machines\"\r\n    | where tostring(properties.osSku) == \"Azure Stack HCI\"\r\n    | where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n    | project machineId = id\r\n) on $left.machineId == $right.machineId\r\n| summarize Total = count()\r\n| extend Label = 'Arc Extensions'",
+              "size": 4,
+              "title": "Total Extensions on Nodes",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "visualization": "tiles",
+              "tileSettings": {
+                "titleContent": {
+                  "columnMatch": "Label",
+                  "formatter": 1
+                },
+                "leftContent": {
+                  "columnMatch": "Total",
+                  "formatter": 12,
+                  "formatOptions": {
+                    "palette": "purple"
+                  }
+                },
+                "showBorder": true,
+                "size": "auto"
+              }
+            },
+            "customWidth": "25",
+            "name": "tile-total-extensions",
+            "styleSettings": {
+              "margin": "5px",
+              "padding": "5px"
+            }
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "---\r\n### 📋 All Hybrid Compute Machines (Debug)"
+            },
+            "name": "arc-all-machines-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines\"\r\n| where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n| extend MachineName = name\r\n| extend Status = tostring(properties.status)\r\n| extend Provider = tostring(properties.cloudMetadata.provider)\r\n| extend ResourceGroupName = resourceGroup\r\n| project machineLink = strcat('[', MachineName, '](', 'https://portal.azure.com/resource', id, ')'), MachineName, Status, Provider, ResourceGroupName\r\n| sort by Provider desc, MachineName asc",
+              "size": 0,
+              "title": "All Hybrid Compute Machines",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "gridSettings": {
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "machineLink",
+                    "label": "Machine Name"
+                  },
+                  {
+                    "columnId": "Status",
+                    "label": "Status"
+                  },
+                  {
+                    "columnId": "Provider",
+                    "label": "Cloud Provider"
+                  },
+                  {
+                    "columnId": "ResourceGroupName",
+                    "label": "Resource Group"
+                  }
+                ],
+                "noDataMessage": "❌ No hybrid compute machines found in subscriptions."
+              }
+            },
+            "name": "all-hybrid-machines-table"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "---\r\n### 📊 All Extensions (Any Source)"
+            },
+            "name": "arc-all-extensions-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines/extensions\"\r\n| where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n| extend ExtensionName = name\r\n| extend Publisher = tostring(properties.publisher)\r\n| extend Status = tostring(properties.provisioningState)\r\n| extend ResourceGroupName = resourceGroup\r\n| project ExtensionName, Publisher, Status, ResourceGroupName\r\n| sort by Status desc, ExtensionName asc",
+              "size": 0,
+              "title": "All Extensions",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "gridSettings": {
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "ExtensionName",
+                    "label": "Extension Name"
+                  },
+                  {
+                    "columnId": "Publisher",
+                    "label": "Publisher"
+                  },
+                  {
+                    "columnId": "Status",
+                    "label": "Status"
+                  },
+                  {
+                    "columnId": "ResourceGroupName",
+                    "label": "Resource Group"
+                  }
+                ],
+                "noDataMessage": "❌ No extensions found in subscriptions."
+              }
+            },
+            "name": "all-extensions-table"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "---\r\n### � OS SKU Values in Your Machines (Debug)"
+            },
+            "name": "arc-os-sku-debug-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines\"\r\n| where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n| extend MachineName = name\r\n| extend OSSku = tostring(properties.osSku)\r\n| extend OsVersion = tostring(properties.osVersion)\r\n| project MachineName, OSSku, OsVersion\r\n| distinct OSSku, OsVersion\r\n| sort by OSSku asc",
+              "size": 0,
+              "title": "Distinct OS SKU Values",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "gridSettings": {
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "OSSku",
+                    "label": "OS SKU"
+                  },
+                  {
+                    "columnId": "OsVersion",
+                    "label": "OS Version"
+                  }
+                ]
+              }
+            },
+            "name": "os-sku-debug-table"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "---\r\n### �📋 All Azure Local Nodes"
+            },
+            "name": "arc-nodes-table-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines\"\r\n| where tostring(properties.osSku) == \"Azure Stack HCI\"\r\n| where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n| extend MachineName = name\r\n| extend Status = tostring(properties.status)\r\n| extend OsSku = tostring(properties.osSku)\r\n| extend OsVersion = tostring(properties.osVersion)\r\n| extend ResourceGroupName = resourceGroup\r\n| extend SubscriptionId = subscriptionId\r\n| project machineLink = strcat('[', MachineName, '](', 'https://portal.azure.com/resource', id, ')'), MachineName, Status, OsSku, OsVersion, ResourceGroupName, SubscriptionId\r\n| sort by Status desc, MachineName asc",
+              "size": 0,
+              "title": "Azure Local Nodes",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "gridSettings": {
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "machineLink",
+                    "label": "Machine Name"
+                  },
+                  {
+                    "columnId": "Status",
+                    "label": "Status"
+                  },
+                  {
+                    "columnId": "OsSku",
+                    "label": "OS SKU"
+                  },
+                  {
+                    "columnId": "OsVersion",
+                    "label": "OS Version"
+                  },
+                  {
+                    "columnId": "ResourceGroupName",
+                    "label": "Resource Group"
+                  },
+                  {
+                    "columnId": "SubscriptionId",
+                    "label": "Subscription"
+                  }
+                ],
+                "noDataMessage": "❌ No Azure Local nodes found. Ensure you have Azure Local (Azure Stack HCI) nodes registered with Azure Arc."
+              }
+            },
+            "name": "azure-local-nodes-table"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "---\r\n### 📊 Azure Local Node Extensions Status Summary"
+            },
+            "name": "arc-ext-summary-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines/extensions\"\r\n| extend machineId = substring(id, 0, indexof(id, \"/extensions\"))\r\n| join kind=inner (\r\n    resources\r\n    | where type == \"microsoft.hybridcompute/machines\"\r\n    | where tostring(properties.osSku) == \"Azure Stack HCI\"\r\n    | where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n    | project machineId = id\r\n) on $left.machineId == $right.machineId\r\n| extend Status = tostring(properties.provisioningState)\r\n| summarize Count = count() by Status",
+              "size": 3,
+              "title": "Extension Status Distribution",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "visualization": "piechart",
+              "chartSettings": {
+                "seriesLabelSettings": [
+                  {
+                    "seriesName": "Succeeded",
+                    "color": "green"
+                  },
+                  {
+                    "seriesName": "Failed",
+                    "color": "red"
+                  },
+                  {
+                    "seriesName": "Creating",
+                    "color": "yellow"
+                  },
+                  {
+                    "seriesName": "Updating",
+                    "color": "yellow"
+                  }
+                ]
+              }
+            },
+            "customWidth": "33",
+            "name": "pie-extension-status",
+            "styleSettings": {
+              "margin": "5px",
+              "padding": "5px"
+            }
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines/extensions\"\r\n| extend machineId = substring(id, 0, indexof(id, \"/extensions\"))\r\n| join kind=inner (\r\n    resources\r\n    | where type == \"microsoft.hybridcompute/machines\"\r\n    | where tostring(properties.osSku) == \"Azure Stack HCI\"\r\n    | where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n    | project machineId = id\r\n) on $left.machineId == $right.machineId\r\n| extend Publisher = tostring(properties.publisher)\r\n| summarize Count = count() by Publisher\r\n| order by Count desc",
+              "size": 3,
+              "title": "Extensions by Publisher",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "visualization": "barchart"
+            },
+            "customWidth": "33",
+            "name": "bar-extensions-by-publisher",
+            "styleSettings": {
+              "margin": "5px",
+              "padding": "5px"
+            }
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines/extensions\"\r\n| extend machineId = substring(id, 0, indexof(id, \"/extensions\"))\r\n| join kind=inner (\r\n    resources\r\n    | where type == \"microsoft.hybridcompute/machines\"\r\n    | where tostring(properties.osSku) == \"Azure Stack HCI\"\r\n    | where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n    | project machineId = id\r\n) on $left.machineId == $right.machineId\r\n| extend ExtensionType = tostring(properties.type)\r\n| summarize Count = count() by ExtensionType\r\n| order by Count desc",
+              "size": 3,
+              "title": "Extensions by Type",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "visualization": "barchart"
+            },
+            "customWidth": "33",
+            "name": "bar-extensions-by-type",
+            "styleSettings": {
+              "margin": "5px",
+              "padding": "5px"
+            }
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "---\r\n### 📋 All Arc Extensions"
+            },
+            "name": "arc-ext-table-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines/extensions\"\r\n| extend machineId = substring(id, 0, indexof(id, \"/extensions\"))\r\n| join kind=inner (\r\n    resources\r\n    | where type == \"microsoft.hybridcompute/machines\"\r\n    | where tostring(properties.osSku) == \"Azure Stack HCI\"\r\n    | where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n    | project machineId = id, machineName = name\r\n) on $left.machineId == $right.machineId\r\n| extend ExtensionName = tostring(name)\r\n| extend Publisher = tostring(properties.publisher)\r\n| extend ExtensionType = tostring(properties.type)\r\n| extend Version = tostring(properties.typeHandlerVersion)\r\n| extend Status = tostring(properties.provisioningState)\r\n| extend AutoUpgradeMinorVersion = tostring(properties.autoUpgradeMinorVersion)\r\n| extend ResourceGroupName = tostring(resourceGroup)\r\n| project machineLink = strcat('[', machineName, '](', 'https://portal.azure.com/resource', machineId, ')'), machineName, ExtensionName, Publisher, ExtensionType, Version, Status, AutoUpgradeMinorVersion, ResourceGroupName\r\n| sort by Status desc, machineName asc",
+              "size": 0,
+              "title": "Azure Local Node Extensions Detail",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "gridSettings": {
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "machineLink",
+                    "label": "Machine Name"
+                  },
+                  {
+                    "columnId": "ExtensionName",
+                    "label": "Extension Name"
+                  },
+                  {
+                    "columnId": "Publisher",
+                    "label": "Publisher"
+                  },
+                  {
+                    "columnId": "ExtensionType",
+                    "label": "Type"
+                  },
+                  {
+                    "columnId": "Version",
+                    "label": "Version"
+                  },
+                  {
+                    "columnId": "Status",
+                    "label": "Status"
+                  },
+                  {
+                    "columnId": "AutoUpgradeMinorVersion",
+                    "label": "Auto Upgrade"
+                  },
+                  {
+                    "columnId": "ResourceGroupName",
+                    "label": "Resource Group"
+                  }
+                ]
+              }
+            },
+            "name": "arc-extensions-table"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "---\r\n### ❌ Failed Azure Local Node Extensions"
+            },
+            "name": "arc-ext-failed-header"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\r\n| where type == \"microsoft.hybridcompute/machines/extensions\"\r\n| where properties.provisioningState == \"Failed\"\r\n| extend machineId = substring(id, 0, indexof(id, \"/extensions\"))\r\n| join kind=inner (\r\n    resources\r\n    | where type == \"microsoft.hybridcompute/machines\"\r\n    | where tostring(properties.osSku) == \"Azure Stack HCI\"\r\n    | where '{ResourceGroupFilter}' == '' or resourceGroup matches regex strcat('(?i)', replace_string(replace_string('{ResourceGroupFilter}', '*', '.*'), '?', '.'))\r\n    | project machineId = id, machineName = name\r\n) on $left.machineId == $right.machineId\r\n| extend ExtensionName = tostring(name)\r\n| extend Publisher = tostring(properties.publisher)\r\n| extend ExtensionType = tostring(properties.type)\r\n| extend Version = tostring(properties.typeHandlerVersion)\r\n| extend ErrorMessage = tostring(properties.error.message)\r\n| extend ResourceGroupName = tostring(resourceGroup)\r\n| project machineLink = strcat('[', machineName, '](', 'https://portal.azure.com/resource', machineId, ')'), machineName, ExtensionName, Publisher, ExtensionType, Version, ErrorMessage, ResourceGroupName\r\n| sort by machineName asc",
+              "size": 0,
+              "title": "Failed Extensions",
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscriptions}"
+              ],
+              "gridSettings": {
+                "filter": true,
+                "labelSettings": [
+                  {
+                    "columnId": "machineLink",
+                    "label": "Machine Name"
+                  },
+                  {
+                    "columnId": "ExtensionName",
+                    "label": "Extension Name"
+                  },
+                  {
+                    "columnId": "Publisher",
+                    "label": "Publisher"
+                  },
+                  {
+                    "columnId": "ExtensionType",
+                    "label": "Type"
+                  },
+                  {
+                    "columnId": "Version",
+                    "label": "Version"
+                  },
+                  {
+                    "columnId": "ErrorMessage",
+                    "label": "Error Message"
+                  },
+                  {
+                    "columnId": "ResourceGroupName",
+                    "label": "Resource Group"
+                  }
+                ],
+                "noDataMessage": "✅ No failed extensions found"
+              }
+            },
+            "name": "arc-extensions-failed"
+          }
+        ]
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "7"
+      },
+      "name": "grp-arc-extensions"
     }
   ],
   "fallbackResourceIds": [
